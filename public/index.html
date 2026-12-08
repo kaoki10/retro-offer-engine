@@ -14,7 +14,7 @@
             <h1 class="text-3xl font-extrabold tracking-tight text-amber-400 flex items-center justify-center gap-2">
                 <span>🎮</span> Retro Offer Engine
             </h1>
-            <p class="text-slate-400 text-sm mt-1">Condition-adjusted valuation and counteroffer calculator backed by `/api/get-price`.</p>
+            <p class="text-slate-400 text-sm mt-1">Live market lookup, saved comp book, and condition-adjusted counteroffer calculator.</p>
         </header>
 
         <!-- Main Card -->
@@ -27,11 +27,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-sm font-medium text-slate-300 mb-1">Game Title</label>
-                        <input type="text" id="gameTitle" required placeholder="e.g., Silent Hill, Chrono Trigger" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                        <input type="text" id="gameTitle" required oninput="prefillSavedComp()" placeholder="e.g., Silent Hill, Chrono Trigger" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-300 mb-1">Platform</label>
-                        <select id="platform" onchange="toggleCustomPlatform(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                        <select id="platform" onchange="toggleCustomPlatform(this.value); prefillSavedComp();" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
                             <optgroup label="--- Vintage / Retro ---">
                                 <option value="Atari 2600">Atari 2600</option>
                                 <option value="Intellivision">Intellivision</option>
@@ -84,7 +84,7 @@
                 <!-- Custom Platform Input (Hidden by Default) -->
                 <div id="customPlatformGroup" class="hidden">
                     <label class="block text-sm font-medium text-amber-400 mb-1">Custom Platform Name</label>
-                    <input type="text" id="customPlatform" placeholder="e.g., FM Towns Marty, PC-Engine" class="w-full bg-slate-950 border border-amber-600/50 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
+                    <input type="text" id="customPlatform" oninput="prefillSavedComp()" placeholder="e.g., FM Towns Marty, PC-Engine" class="w-full bg-slate-950 border border-amber-600/50 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500">
                 </div>
 
                 <!-- Completeness -->
@@ -92,15 +92,15 @@
                     <label class="block text-sm font-medium text-slate-300 mb-2">Completeness Status (CIB Tier)</label>
                     <div class="grid grid-cols-3 gap-3">
                         <label class="border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-amber-500 transition-all has-[:checked]:bg-amber-500/10 has-[:checked]:border-amber-500">
-                            <input type="radio" name="completeness" value="loose" onchange="handleCompletenessChange(this.value)" class="sr-only">
+                            <input type="radio" name="completeness" value="loose" onchange="handleCompletenessChange(this.value); prefillSavedComp();" class="sr-only">
                             <span class="block text-sm font-semibold">Loose / Cart Only</span>
                         </label>
                         <label class="border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-amber-500 transition-all has-[:checked]:bg-amber-500/10 has-[:checked]:border-amber-500">
-                            <input type="radio" name="completeness" value="cib" onchange="handleCompletenessChange(this.value)" checked class="sr-only">
+                            <input type="radio" name="completeness" value="cib" onchange="handleCompletenessChange(this.value); prefillSavedComp();" checked class="sr-only">
                             <span class="block text-sm font-semibold">Complete (CIB)</span>
                         </label>
                         <label class="border border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-amber-500 transition-all has-[:checked]:bg-amber-500/10 has-[:checked]:border-amber-500">
-                            <input type="radio" name="completeness" value="sealed" onchange="handleCompletenessChange(this.value)" class="sr-only">
+                            <input type="radio" name="completeness" value="sealed" onchange="handleCompletenessChange(this.value); prefillSavedComp();" class="sr-only">
                             <span class="block text-sm font-semibold">Factory Sealed</span>
                         </label>
                     </div>
@@ -135,11 +135,21 @@
                     </div>
                 </div>
 
-                <!-- Optional Manual FMV Override -->
-                <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800">
-                    <label class="block text-sm font-medium text-slate-300 mb-1">Manual Base FMV Override ($) — Optional</label>
-                    <p class="text-xs text-slate-400 mb-2">Used if `/api/get-price` does not return a match or if you want to test a specific sold comp directly.</p>
-                    <input type="number" step="0.01" id="manualFmvOverride" placeholder="e.g., 65.00" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-amber-500">
+                <!-- Base FMV Override + 1-Click Comp Research -->
+                <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-800 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="block text-sm font-medium text-slate-300">Base Market FMV ($) — Auto-Saved to Browser</label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="openCompSearch('pricecharting')" class="text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                Search PriceCharting ↗
+                            </button>
+                            <button type="button" onclick="openCompSearch('ebay')" class="text-xs bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                Search eBay Sold ↗
+                            </button>
+                        </div>
+                    </div>
+                    <p id="savedCompHint" class="text-xs text-slate-400">Leave blank to pull live from `/api/get-price`, or enter a verified sold comp to save it permanently for this title.</p>
+                    <input type="number" step="0.01" id="manualFmvOverride" placeholder="Auto-fetched if blank (or enter verified sold comp)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-amber-500">
                 </div>
 
                 <!-- Image Upload Field -->
@@ -201,6 +211,73 @@
     </div>
 
     <script>
+        const STORAGE_KEY = 'retroOfferEnginePriceBook_v1';
+
+        function getPriceBook() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+            } catch (_) {
+                return {};
+            }
+        }
+
+        function saveToPriceBook(title, platform, tier, price) {
+            if (!title || !Number.isFinite(price) || price <= 0) return;
+            const book = getPriceBook();
+            const key = `${title.toLowerCase()}::${platform.toLowerCase()}`;
+            if (!book[key]) book[key] = {};
+            book[key][tier] = price;
+            book[key].updatedAt = new Date().toISOString().slice(0, 10);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(book));
+        }
+
+        function getActivePlatform() {
+            const val = document.getElementById('platform').value;
+            if (val === 'Other') {
+                return document.getElementById('customPlatform').value.trim() || 'Custom Platform';
+            }
+            return val;
+        }
+
+        function prefillSavedComp() {
+            const title = document.getElementById('gameTitle').value.trim();
+            const platform = getActivePlatform();
+            const tier = document.querySelector('input[name="completeness"]:checked').value;
+            const hint = document.getElementById('savedCompHint');
+            const overrideInput = document.getElementById('manualFmvOverride');
+
+            if (!title) {
+                hint.innerText = 'Leave blank to pull live from `/api/get-price`, or enter a verified sold comp to save it permanently for this title.';
+                return;
+            }
+
+            const book = getPriceBook();
+            const key = `${title.toLowerCase()}::${platform.toLowerCase()}`;
+            const savedPrice = book[key]?.[tier];
+
+            if (Number.isFinite(savedPrice) && savedPrice > 0) {
+                overrideInput.value = savedPrice.toFixed(2);
+                hint.innerHTML = `<span class="text-emerald-400 font-medium">Saved Price Book match:</span> $${savedPrice.toFixed(2)} (${tier.toUpperCase()}, saved ${book[key].updatedAt || 'locally'}). Edit to update.`;
+            } else {
+                overrideInput.value = '';
+                hint.innerText = 'No saved comp yet—will query `/api/get-price` automatically, or enter a verified comp above to save it.';
+            }
+        }
+
+        function openCompSearch(site) {
+            const title = document.getElementById('gameTitle').value.trim();
+            const platform = getActivePlatform();
+            const tier = document.querySelector('input[name="completeness"]:checked').value;
+            const tierKeyword = tier === 'cib' ? 'CIB' : tier === 'sealed' ? 'Sealed' : '';
+            const query = encodeURIComponent(`${title} ${platform} ${tierKeyword}`.trim());
+
+            if (site === 'pricecharting') {
+                window.open(`https://www.pricecharting.com/search-products?q=${query}&type=prices`, '_blank', 'noopener');
+            } else {
+                window.open(`https://www.ebay.com/sch/i.html?_nkw=${query}&LH_Sold=1&LH_Complete=1&_sop=13`, '_blank', 'noopener');
+            }
+        }
+
         function toggleCustomPlatform(val) {
             const group = document.getElementById('customPlatformGroup');
             const customInput = document.getElementById('customPlatform');
@@ -254,12 +331,9 @@
             event.preventDefault();
 
             const title = document.getElementById('gameTitle').value.trim();
-            let platform = document.getElementById('platform').value;
-            if (platform === 'Other') {
-                platform = document.getElementById('customPlatform').value.trim() || 'Custom Platform';
-            }
-
+            const platform = getActivePlatform();
             const completeness = document.querySelector('input[name="completeness"]:checked').value;
+
             const boxPenalty = completeness === 'loose' ? 0 : parseFloat(document.getElementById('boxCondition').value) || 0;
             const manualPenalty =
                 completeness === 'loose' || completeness === 'sealed'
@@ -274,43 +348,54 @@
             const submitBtn = document.getElementById('submitBtn');
             const originalBtnText = submitBtn ? submitBtn.innerText : 'Evaluate Deal & Generate Strategy';
             if (submitBtn) {
-                submitBtn.innerText = 'Fetching Live Market Data...';
+                submitBtn.innerText = 'Checking Market Data...';
                 submitBtn.disabled = true;
             }
 
             let baseFmv = null;
-            let dataSourceLabel = 'Fallback ($40/$75/$160)';
+            let dataSourceLabel = '';
             const manualOverrideVal = parseFloat(document.getElementById('manualFmvOverride')?.value);
 
-            try {
-                const res = await fetch(
-                    `/api/get-price?title=${encodeURIComponent(title)}&platform=${encodeURIComponent(platform)}`
-                );
-                if (res.ok) {
-                    const data = await res.json();
-                    const tierPrice = data[completeness];
-                    if (data.matched && typeof tierPrice === 'number' && tierPrice > 0) {
-                        baseFmv = tierPrice;
-                        dataSourceLabel = `Live: ${data.title}${data.console ? ` (${data.console})` : ''}`;
-                    }
-                }
-            } catch (err) {
-                console.warn('Price lookup failed:', err);
-            } finally {
-                if (submitBtn) {
-                    submitBtn.innerText = originalBtnText;
-                    submitBtn.disabled = false;
-                }
-            }
-
-            if (!baseFmv && Number.isFinite(manualOverrideVal) && manualOverrideVal > 0) {
+            // 1. If user entered or has a prefilled Price Book comp, use it & persist it
+            if (Number.isFinite(manualOverrideVal) && manualOverrideVal > 0) {
                 baseFmv = manualOverrideVal;
-                dataSourceLabel = 'Manual Override';
+                saveToPriceBook(title, platform, completeness, baseFmv);
+                dataSourceLabel = 'Verified / Saved Price Book';
             }
 
+            // 2. Otherwise query live /api/get-price
+            if (!baseFmv) {
+                try {
+                    const res = await fetch(
+                        `/api/get-price?title=${encodeURIComponent(title)}&platform=${encodeURIComponent(platform)}`
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        const tierPrice = data[completeness];
+                        if (data.matched && typeof tierPrice === 'number' && tierPrice > 0) {
+                            baseFmv = tierPrice;
+                            saveToPriceBook(title, platform, completeness, baseFmv);
+                            document.getElementById('manualFmvOverride').value = baseFmv.toFixed(2);
+                            dataSourceLabel = `Live: ${data.title}${data.console ? ` (${data.console})` : ''}`;
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Price lookup failed:', err);
+                }
+            }
+
+            if (submitBtn) {
+                submitBtn.innerText = originalBtnText;
+                submitBtn.disabled = false;
+            }
+
+            // 3. Fallback warning if both Price Book and Live API missed
+            let usedPlaceholder = false;
             if (!baseFmv) {
                 const defaults = { loose: 40.0, cib: 75.0, sealed: 160.0 };
                 baseFmv = defaults[completeness] ?? 40.0;
+                usedPlaceholder = true;
+                dataSourceLabel = 'Unverified Placeholder Estimate — click Search PriceCharting or Search eBay Sold above to enter real FMV';
             }
 
             const totalPenaltyMultiplier = Math.max(0.1, 1 + boxPenalty + manualPenalty + mediaPenalty);
@@ -348,6 +433,10 @@
                 verdictBadge.innerHTML = 'PASS / OVERPRICED';
                 spreadEl.className = 'text-lg font-bold text-rose-400 mt-1';
                 adviceText = `Overpriced against AMV of <strong>$${amv.toFixed(2)}</strong> (${dataSourceLabel}). Pass unless total shipped drops near <strong>$${(amv * 0.8).toFixed(2)}</strong>.`;
+            }
+
+            if (usedPlaceholder) {
+                adviceText += `<div class="mt-2 text-xs text-amber-400">Note: Live lookup did not return a price for "${title}", so a placeholder FMV was used. Use the search buttons above to grab a real comp and save it.</div>`;
             }
 
             resAdvice.innerHTML = adviceText;
